@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExcelMirror — 4K 60 FPS Mobile Screen Mirror</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">4K</div>
+        <div>
+          <h1>ExcelMirror <span class="badge-fps">60 FPS</span></h1>
+          <p class="subtitle">Ultra-HD Android Screen Mirror &amp; Fullscreen Studio</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="enginePill" class="pill pill-muted">Checking engine...</div>
+        <button id="btnRefresh" class="btn btn-secondary" title="Rescan USB and Wi-Fi devices">Rescan Devices</button>
+        <button id="btnTopStart" class="btn btn-primary" disabled>Launch 4K 60FPS Fullscreen</button>
+        <button id="btnTopStop" class="btn btn-danger hidden">Stop Mirror</button>
+      </div>
+    </header>
+
+    <!-- Toast banner -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Main 3-column studio grid -->
+    <main class="studio-grid">
+      <!-- Left Column: Devices & Requirements -->
+      <section class="panel-stack">
+        <!-- Requirements Verification Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Requirements Check</h2>
+            <span id="reqSummaryBadge" class="pill pill-muted">Scanning...</span>
+          </div>
+          <ul id="reqList" class="req-list"></ul>
+          <div id="engineMissingBox" class="alert-box hidden">
+            <p><strong>Mirror engine missing.</strong> Click below to automatically download official scrcpy + ADB.</p>
+            <button id="btnInstallEngine" class="btn btn-primary btn-sm">Install Mirror Engine</button>
+          </div>
+          <details class="setup-guide">
+            <summary>How to prepare your mobile device</summary>
+            <ol>
+              <li>Open <strong>Settings &rarr; About Phone</strong> and tap <strong>Build Number</strong> 7 times to enable Developer Options.</li>
+              <li>Open <strong>Settings &rarr; Developer Options</strong> and turn on <strong>USB Debugging</strong>.</li>
+              <li>Plug in via USB cable (or use Wireless Debugging below) and tap <strong>Allow</strong> on your phone prompt.</li>
+              <li>Once all 5 requirements turn green, click <strong>Launch 4K 60FPS Fullscreen</strong>.</li>
+            </ol>
+          </details>
+        </div>
+
+        <!-- Connected Devices Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Connected Mobiles</h2>
+            <span id="deviceCountBadge" class="pill pill-muted">0</span>
+          </div>
+          <div id="deviceList" class="device-list">
+            <div class="empty-state">No mobile connected yet. Connect via USB or Wi-Fi below.</div>
+          </div>
+        </div>
+
+        <!-- Wireless Connection Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Wi-Fi Wireless Connect</h2>
+            <span class="pill pill-accent">QR + Direct</span>
+          </div>
+
+          <div class="qr-section">
+            <div class="qr-top-row">
+              <div>
+                <div class="qr-heading">Quick Pair with QR Code</div>
+                <div class="qr-sub">Android 11+: Wireless Debugging &rarr; Pair device with QR code</div>
+              </div>
+              <button id="btnQrStart" class="btn btn-primary btn-sm">Show QR Code</button>
+            </div>
+            <div id="qrBox" class="qr-box hidden">
+              <div class="qr-img-wrap">
+                <img id="qrImg" alt="Android Wireless Debugging QR Code" />
+              </div>
+              <div id="qrStatusText" class="qr-status">Scan this QR code with your phone...</div>
+              <div class="qr-actions">
+                <button id="btnQrRefresh" class="btn btn-secondary btn-sm">New QR</button>
+                <button id="btnQrCancel" class="btn btn-ghost btn-sm">Close</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="wifiAddr">Connect by IP:Port (e.g. 192.168.1.42:5555)</label>
+            <div class="input-row">
+              <input id="wifiAddr" type="text" placeholder="192.168.1.42:5555" />
+              <button id="btnWifiConnect" class="btn btn-secondary">Connect</button>
+            </div>
+          </div>
+          <details class="pair-box">
+            <summary>Manual Pair (IP:Port + 6-Digit Code)</summary>
+            <div class="form-group">
+              <label for="pairAddr">Pairing IP:Port</label>
+              <input id="pairAddr" type="text" placeholder="192.168.1.42:37123" />
+            </div>
+            <div class="form-group">
+              <label for="pairCode">6-Digit Pairing Code</label>
+              <div class="input-row">
+                <input id="pairCode" type="text" placeholder="123456" />
+                <button id="btnWifiPair" class="btn btn-secondary">Pair</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- Center Column: 4K 60FPS Settings & Launch Controls -->
+      <section class="panel-stack">
+        <div class="card">
+          <div class="card-header">
+            <h2>4K HD &amp; 60 FPS Stream Config</h2>
+            <span class="pill pill-accent" id="profileLabel">4K UHD · 60 FPS · 14 Mbps</span>
+          </div>
+
+          <div class="preset-bar">
+            <button type="button" id="btnPresetGaming" class="btn btn-accent btn-sm">
+              BGMI / Gaming Zero-Delay (1080p · 60 FPS · 12 Mbps)
+            </button>
+            <button type="button" id="btnPreset4k" class="btn btn-secondary btn-sm">
+              4K UHD BGMI Record (3840px · 60 FPS · 24 Mbps · MP4)
+            </button>
+          </div>
+
+          <div class="form-group">
+            <label>Target Resolution</label>
+            <div class="segmented" id="resGroup">
+              <button type="button" class="seg-btn active" data-val="4k">4K UHD<small>3840px</small></button>
+              <button type="button" class="seg-btn" data-val="2k">2K QHD<small>2560px</small></button>
+              <button type="button" class="seg-btn" data-val="1080p">1080p<small>1920px</small></button>
+              <button type="button" class="seg-btn" data-val="native">Native<small>Max</small></button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Frame Rate (FPS)</label>
+            <div class="segmented" id="fpsGroup">
+              <button type="button" class="seg-btn" data-val="30">30 FPS</button>
+              <button type="button" class="seg-btn active" data-val="60">60 FPS</button>
+              <button type="button" class="seg-btn" data-val="90">90 FPS</button>
+              <button type="button" class="seg-btn" data-val="120">120 FPS</button>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="form-group">
+              <label for="bitrateRange">Video Bitrate: <strong id="bitrateVal">14 Mbps</strong></label>
+              <input id="bitrateRange" type="range" min="4" max="60" step="2" value="14" />
+            </div>
+            <div class="form-group">
+              <label for="codecSelect">Video Codec</label>
+              <select id="codecSelect">
+                <option value="h264" selected>H.264 (GPU D3D11VA — Zero Delay)</option>
+                <option value="h265">H.265 (HEVC — May use CPU decode)</option>
+                <option value="av1">AV1 (Modern Devices)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="form-group">
+              <label for="fullscreenModeSelect">Fullscreen Screen Fit</label>
+              <select id="fullscreenModeSelect">
+                <option value="letterbox">Original Aspect (Auto Landscape in Games/Videos)</option>
+                <option value="stretched">Fill Entire Monitor (Stretch — No Black Bars)</option>
+                <option value="virtual4k">4K Widescreen Desktop (16:9 Android Display)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="orientationSelect">Screen Orientation (Rotate)</label>
+              <select id="orientationSelect">
+                <option value="auto" selected>Auto (Follow Mobile)</option>
+                <option value="landscape90">Rotate 90&deg; (Landscape 16:9)</option>
+                <option value="landscape270">Rotate 270&deg; (Landscape 16:9)</option>
+                <option value="flip180">Flip 180&deg;</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toggles-grid">
+            <label class="toggle-item highlight-toggle">
+              <input type="checkbox" id="optFullscreen" checked />
+              <span><strong>Fullscreen Mode</strong><small>Launch edge-to-edge (Alt+F toggles)</small></span>
+            </label>
+            <label class="toggle-item highlight-toggle">
+              <input type="checkbox" id="optLowLatency" checked />
+              <span><strong>Zero-Delay Gaming</strong><small>20ms audio + fast keyframes</small></span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="optAudio" checked />
+              <span><strong>Forward Audio</strong><small>Stream phone audio to PC</small></span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="optStayAwake" checked />
+              <span><strong>Keep Awake</strong><small>Prevent screen sleep while USB</small></span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="optScreenOff" />
+              <span><strong>Phone Screen Off</strong><small>Save battery while mirroring</small></span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="optAlwaysOnTop" />
+              <span><strong>Always on Top</strong><small>Pin mirror window over apps</small></span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="optRecord" />
+              <span><strong>Record MP4</strong><small>Save 4K 60fps video locally</small></span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="optBorderless" />
+              <span><strong>Borderless Window</strong><small>Hide title bar when windowed</small></span>
+            </label>
+          </div>
+
+          <div class="launch-bar">
+            <div class="launch-row">
+              <button id="btnStartMirror" class="btn btn-primary btn-lg" disabled>
+                Start 4K 60 FPS Mirror (Fullscreen)
+              </button>
+              <button id="btnRotateFit169" class="btn btn-accent btn-lg" disabled title="Rotate mirror and stretch/fit 16:9 widescreen">
+                Rotate &amp; Fit 16:9
+              </button>
+            </div>
+            <button id="btnStopMirror" class="btn btn-danger btn-lg hidden">
+              Stop Mirror Session
+            </button>
+          </div>
+          <p class="shortcut-hint">
+            Tip: In the mirror window press <kbd>Alt</kbd>+<kbd>F</kbd> for Fullscreen, <kbd>Alt</kbd>+<kbd>R</kbd> to Rotate 90&deg;, <kbd>Alt</kbd>+<kbd>O</kbd> to turn phone screen off. For zero-delay <strong>BGMI</strong>, use USB cable (or 5 GHz Wi-Fi) with the <strong>BGMI Zero-Delay</strong> preset.
+          </p>
+        </div>
+
+        <!-- Engine Logs -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Engine Console</h2>
+            <button id="btnClearLogs" class="btn btn-ghost btn-sm">Clear</button>
+          </div>
+          <pre id="consoleLog" class="console-log">Waiting for device connection...</pre>
+        </div>
+      </section>
+
+      <!-- Right Column: Live Browser Preview + Fullscreen + Remote Controls -->
+      <section class="panel-stack">
+        <div class="card stage-card" id="browserStageCard">
+          <div class="card-header">
+            <h2>Browser Stage &amp; Fullscreen</h2>
+            <div class="stage-actions">
+              <button id="btnTogglePreview" class="btn btn-secondary btn-sm" disabled>Start Web Preview</button>
+              <button id="btnBrowserFullscreen" class="btn btn-accent btn-sm">Fullscreen View</button>
+            </div>
+          </div>
+
+          <div id="stageViewport" class="stage-viewport">
+            <img id="previewImg" class="preview-img hidden" alt="Live Mobile Screen" />
+            <div id="previewPlaceholder" class="preview-placeholder">
+              <div class="phone-outline">4K · 60 FPS</div>
+              <p>Click <strong>Launch 4K 60FPS Fullscreen</strong> for zero-latency hardware mirroring, or click <strong>Start Web Preview</strong> to interact directly inside this browser window (supports Browser Fullscreen).</p>
+            </div>
+            <button id="btnExitFsOverlay" class="btn btn-dark fs-exit-btn hidden">Exit Fullscreen (Esc)</button>
+          </div>
+
+          <!-- Remote Navigation Bar -->
+          <div class="remote-bar">
+            <button class="remote-btn" data-key="4" title="Back">Back</button>
+            <button class="remote-btn" data-key="3" title="Home">Home</button>
+            <button class="remote-btn" data-key="187" title="Recents">Recents</button>
+            <button class="remote-btn" data-key="26" title="Power">Power</button>
+            <button class="remote-btn" data-key="24" title="Volume Up">Vol +</button>
+            <button class="remote-btn" data-key="25" title="Volume Down">Vol -</button>
+            <button id="btnRotate90" class="remote-btn remote-accent" title="Rotate mobile screen 90 degrees">Rotate 90&deg;</button>
+            <button id="btnScreenshot" class="remote-btn remote-accent" title="Save HD Screenshot">Snap PNG</button>
+          </div>
+
+          <div class="input-row text-send-row">
+            <input id="remoteText" type="text" placeholder="Type text to send to mobile..." />
+            <button id="btnSendText" class="btn btn-secondary btn-sm">Send Text</button>
+          </div>
+
+          <div id="lastShotBox" class="shot-box hidden">
+            <span>Saved: <a id="lastShotLink" href="#" target="_blank">screenshot.png</a></span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

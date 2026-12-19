@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+captures/
+recordings/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+*.code-workspace
+
+# Logs
+*.log
+npm-debug.log*
+
+# Temporary files
+*.tmp
+*.temp
